@@ -7,6 +7,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"math"
 	"net"
 	"net/url"
 	"os"
@@ -317,6 +318,19 @@ func parseBoolParam(value string) (bool, error) {
 	return strconv.ParseBool(value)
 }
 
+// parseSeconds parses a non-negative number of seconds, rejecting values that overflow time.Duration.
+func parseSeconds(value string) (time.Duration, error) {
+	seconds, err := strconv.ParseUint(value, 10, 64)
+	if err != nil {
+		return 0, err
+	}
+	const maxSeconds = math.MaxInt64 / uint64(time.Second)
+	if seconds > maxSeconds {
+		return 0, fmt.Errorf("%d seconds exceeds the maximum of %d", seconds, maxSeconds)
+	}
+	return time.Duration(seconds) * time.Second, nil
+}
+
 // parseTLS parses encryption parameters and returns the TLS configuration and trustServerCertificate value.
 func parseTLS(params map[string]string, host string) (Encryption, *tls.Config, bool, error) {
 	trustServerCert := false
@@ -494,24 +508,24 @@ func Parse(dsn string) (Config, error) {
 	// Do not set a connection timeout. Use Context to manage such things.
 	// Default to zero, but still allow it to be set.
 	if strconntimeout, ok := params[ConnectionTimeout]; ok {
-		timeout, err := strconv.ParseUint(strconntimeout, 10, 64)
+		timeout, err := parseSeconds(strconntimeout)
 		if err != nil {
 			f := "invalid connection timeout '%v': %v"
 			return p, fmt.Errorf(f, strconntimeout, err.Error())
 		}
-		p.ConnTimeout = time.Duration(timeout) * time.Second
+		p.ConnTimeout = timeout
 	}
 
 	// default keep alive should be 30 seconds according to spec:
 	// https://msdn.microsoft.com/library/dd341108.aspx
 	p.KeepAlive = 30 * time.Second
 	if keepAlive, ok := params[KeepAlive]; ok {
-		timeout, err := strconv.ParseUint(keepAlive, 10, 64)
+		timeout, err := parseSeconds(keepAlive)
 		if err != nil {
 			f := "invalid keepAlive value '%s': %s"
 			return p, fmt.Errorf(f, keepAlive, err.Error())
 		}
-		p.KeepAlive = time.Duration(timeout) * time.Second
+		p.KeepAlive = timeout
 	}
 
 	serverSPN, ok := params[ServerSpn]
@@ -605,13 +619,13 @@ func Parse(dsn string) (Config, error) {
 	}
 	p.DialTimeout = time.Duration(15*f) * time.Second
 	if strdialtimeout, ok := params[DialTimeout]; ok {
-		timeout, err := strconv.ParseUint(strdialtimeout, 10, 64)
+		timeout, err := parseSeconds(strdialtimeout)
 		if err != nil {
 			f := "invalid dial timeout '%v': %v"
 			return p, fmt.Errorf(f, strdialtimeout, err.Error())
 		}
 
-		p.DialTimeout = time.Duration(timeout) * time.Second
+		p.DialTimeout = timeout
 	}
 
 	hostInCertificate, ok := params[HostNameInCertificate]
