@@ -16,3 +16,12 @@ func TestThumbPrintToSignature(t *testing.T) {
 		t.Fatalf("Incorrect signature bytes for %s. Got: %s", thumbprint, hex.Dump(signature))
 	}
 }
+
+func TestThumbPrintRejectsSignedDigits(t *testing.T) {
+	defer func() {
+		if recover() == nil {
+			t.Fatal("Expected a panic for a thumbprint containing a sign")
+		}
+	}()
+	thumbprintToByteArray("5e-1")
+}

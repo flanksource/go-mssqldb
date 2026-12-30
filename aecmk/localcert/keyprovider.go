@@ -254,7 +254,7 @@ func thumbprintToByteArray(thumbprint string) []byte {
 	}
 	bytes := make([]byte, len(thumbprint)/2)
 	for i := range bytes {
-		b, err := strconv.ParseInt(thumbprint[i*2:(i*2)+2], 16, 32)
+		b, err := strconv.ParseUint(thumbprint[i*2:(i*2)+2], 16, 8)
 		if err != nil {
 			panic(err)
 		}

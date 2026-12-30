@@ -21,6 +21,9 @@ func TestInvalidConnectionString(t *testing.T) {
 		"connection timeout=invalid",
 		"dial timeout=invalid",
 		"keepalive=invalid",
+		"connection timeout=9223372037", // one second more than time.Duration can hold
+		"dial timeout=9223372037",
+		"keepalive=9223372037",
 		"encrypt=invalid",
 		"trustservercertificate=invalid",
 		"failoverport=invalid",
@@ -135,6 +138,10 @@ func TestValidConnectionString(t *testing.T) {
 		{"encrypt=false", func(p Config) bool { return p.Encryption == EncryptionOff }},
 		{"encrypt=optional", func(p Config) bool { return p.Encryption == EncryptionOff }},
 		{"encrypt=strict", func(p Config) bool { return p.Encryption == EncryptionStrict }},
+		{"connection timeout=9223372036;dial timeout=9223372036;keepalive=9223372036", func(p Config) bool {
+			const longest = 9223372036 * time.Second
+			return p.ConnTimeout == longest && p.DialTimeout == longest && p.KeepAlive == longest
+		}},
 		{"connection timeout=3;dial timeout=4;keepalive=5", func(p Config) bool {
 			return p.ConnTimeout == 3*time.Second && p.DialTimeout == 4*time.Second && p.KeepAlive == 5*time.Second
 		}},
